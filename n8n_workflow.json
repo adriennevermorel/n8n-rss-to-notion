@@ -1,0 +1,568 @@
+{
+  "name": "RSS to Notion",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1472,
+        0
+      ],
+      "id": "7a7f26cd-a878-4e2c-aba9-dc332b235d58",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "287304b7-18f6-800e-814f-e7d225d2fb93",
+          "mode": "list",
+          "cachedResultName": "Veille automatisée",
+          "cachedResultUrl": "https://www.notion.so/287304b718f6800e814fe7d225d2fb93"
+        },
+        "title": "={{ $json.title }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Author|rich_text",
+              "textContent": "={{ $json['dc:creator'] ?? $json.author ?? \"no author\" }}"
+            },
+            {
+              "key": "Published At|date",
+              "date": "={{ $json.pubDate }}"
+            },
+            {
+              "key": "rss feed name|rich_text",
+              "textContent": "={{ $('Get many sources from monitoring').item.json.name }}"
+            },
+            {
+              "key": "content_url|url",
+              "urlValue": "={{ $json.link }}"
+            },
+            {
+              "key": "type|select",
+              "selectValue": "=RSS"
+            }
+          ]
+        },
+        "options": {
+          "icon": "📰"
+        }
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -128,
+        -96
+      ],
+      "id": "f6c54f34-997f-45af-a832-161cdbe01a74",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "O3uUJ0e8w0NCHs65",
+          "name": "notion integration - aver"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.property_rss_link }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0"
+            },
+            {
+              "name": "Accept",
+              "value": "application/rss+xml, application/xml;q=0.9, */*;q=0.8"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "31a35d5c-c8d6-44da-bb0b-6c66f8117989",
+      "name": "Fetch RSS Feed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -1024,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $items('Create a database page')[$itemIndex].json.property_content_url }}",
+        "options": {
+          "outputFormat": "markdown"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.jinaAi",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -96
+      ],
+      "id": "ec141a38-d8b1-4f67-8730-6181974aa36f",
+      "name": "Read URL content",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "jinaAiApi": {
+          "id": "QDbLsA8LJMwQqWgE",
+          "name": "Jina AI Aver"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://api.notion.com/v1/blocks/{{ $items('Set notion_page_id')[$itemIndex].json.notion_page_id }}/children",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "notionApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "children",
+              "value": "={{ $json.children }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1216,
+        -96
+      ],
+      "id": "f637f50c-e408-4564-a8e4-9510404c856f",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "notionApi": {
+          "id": "O3uUJ0e8w0NCHs65",
+          "name": "notion integration - aver"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "287304b7-18f6-800e-814f-e7d225d2fb93",
+          "mode": "list",
+          "cachedResultName": "Veille automatisée",
+          "cachedResultUrl": "https://www.notion.so/287304b718f6800e814fe7d225d2fb93"
+        },
+        "returnAll": true,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "type|select",
+              "condition": "equals",
+              "selectValue": "RSS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -576,
+        -192
+      ],
+      "id": "fc3b5df4-51e2-41a0-96fc-21d867ca7625",
+      "name": "Get All Articles",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "credentials": {
+        "notionApi": {
+          "id": "O3uUJ0e8w0NCHs65",
+          "name": "notion integration - aver"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.xml",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        0
+      ],
+      "id": "40215d0b-5fad-4a13-bf24-fcaba700a9a9",
+      "name": "XML to JSON",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rss.channel.item",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        0
+      ],
+      "id": "308dca05-eded-4911-9928-2a3f2fdf0d7e",
+      "name": "Split Out RSS Feed"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "advanced": true,
+        "mergeByFields": {
+          "values": [
+            {
+              "field1": "property_content_url",
+              "field2": "link"
+            }
+          ]
+        },
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input2",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -352,
+        -96
+      ],
+      "id": "3608b026-7701-43d1-ac1f-e990aeef73c5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.requestBody }}",
+        "options": {
+          "timeout": 500000
+        }
+      },
+      "id": "c2fcbd57-f978-48aa-88d6-890c2818dfc0",
+      "name": "ChatGPT Markdown Cleaner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        768,
+        -96
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "fSAN2TQ7mMl6Fw70",
+          "name": "OpenAi DPE Aver"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Build the API request body\nconst requestBody = {\n  model: 'gpt-4o-mini',\n  temperature: 0.1,\n  messages: [\n    {\n      role: 'system',\n      content: 'You are a meticulous Markdown cleaner. Keep the main article text and structure but remove navigation menus, cookie notices, newsletter CTAs, footers, share buttons, related posts, and other site chrome. Preserve headings, paragraphs, code blocks, lists, tables, and links (strip tracking params). Preserve the bold and italicization markers. Replace the double return \\n\\n with a single return \\n. Remove the weird characters (like \\_ or * * * alone in a single line). Return only the cleaned Markdown with no commentary, and without wrapping it in a markdown block.'\n    },\n    {\n      role: 'user',\n      content: `Task: Clean the Markdown below according to the rules. Return ONLY the cleaned Markdown.\n\n---BEGIN MARKDOWN---\n${$input.item.json.content || ''}\n---END MARKDOWN---`\n    }\n  ]\n};\n\nreturn {\n  json: {\n    ...($input.item.json),\n    requestBody: requestBody\n  },\n  pairedItem: 0  // Explicitly maintain the paired item relationship\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        -96
+      ],
+      "id": "07abf756-53d1-4b7a-a014-d3ad921174f6",
+      "name": "ChatGPT Prompt Preparation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c088f7bf-2428-4282-9d88-0f862fed3ba1",
+              "name": "notion_page_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        96,
+        -96
+      ],
+      "id": "5461994e-df8a-4338-85a9-d63ea2c2a2cd",
+      "name": "Set notion_page_id"
+    },
+    {
+      "parameters": {
+        "jsCode": "// This code processes ChatGPT API responses and converts to Notion blocks\n\n/** ------------ helpers: text → Notion rich_text ------------ **/\n\nfunction toRichText(text) {\n  const parts = [];\n  let i = 0;\n  \n  while (i < text.length) {\n    // Check for markdown link [text](url)\n    const linkMatch = text.slice(i).match(/^\\[([^\\]]+)\\]\\(([^)]+)\\)/);\n    if (linkMatch) {\n      const linkText = linkMatch[1];\n      const url = linkMatch[2];\n      // Process the link text for bold/italic\n      const processedLinkText = parseInlineFormatting(linkText);\n      // Add link attribute to all parts\n      processedLinkText.forEach(part => {\n        parts.push({\n          type: \"text\",\n          text: { content: part.text.content, link: { url } },\n          annotations: part.annotations || {}\n        });\n      });\n      i += linkMatch[0].length;\n      continue;\n    }\n    \n    // Check for bold **text** (double asterisks - standard markdown)\n    const doubleBoldMatch = text.slice(i).match(/^\\*\\*([^*\\n]+?)\\*\\*/);\n    if (doubleBoldMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: doubleBoldMatch[1] },\n        annotations: { bold: true }\n      });\n      i += doubleBoldMatch[0].length;\n      continue;\n    }\n    \n    // Check for bold *text* (single asterisks)\n    const boldMatch = text.slice(i).match(/^\\*([^*\\n]+?)\\*/);\n    if (boldMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: boldMatch[1] },\n        annotations: { bold: true }\n      });\n      i += boldMatch[0].length;\n      continue;\n    }\n    \n    // Check for italic _text_ (underscores)\n    const italicMatch = text.slice(i).match(/^_([^_\\n]+?)_/);\n    if (italicMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: italicMatch[1] },\n        annotations: { italic: true }\n      });\n      i += italicMatch[0].length;\n      continue;\n    }\n    \n    // No match found - take single character and continue\n    parts.push({ type: \"text\", text: { content: text[i] } });\n    i++;\n  }\n  \n  if (parts.length === 0) {\n    parts.push({ type: \"text\", text: { content: \" \" } });\n  }\n  \n  // Merge consecutive plain text parts for efficiency\n  const merged = [];\n  for (const part of parts) {\n    const lastPart = merged[merged.length - 1];\n    if (lastPart && \n        lastPart.type === \"text\" && \n        part.type === \"text\" &&\n        !lastPart.text.link && \n        !part.text.link &&\n        JSON.stringify(lastPart.annotations || {}) === JSON.stringify(part.annotations || {})) {\n      lastPart.text.content += part.text.content;\n    } else {\n      merged.push(part);\n    }\n  }\n  \n  return merged;\n}\n\nfunction parseInlineFormatting(text) {\n  // Helper for processing inline formatting without links\n  const parts = [];\n  let i = 0;\n  \n  while (i < text.length) {\n    // Check for bold **text** (double asterisks - standard markdown)\n    const doubleBoldMatch = text.slice(i).match(/^\\*\\*([^*\\n]+?)\\*\\*/);\n    if (doubleBoldMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: doubleBoldMatch[1] },\n        annotations: { bold: true }\n      });\n      i += doubleBoldMatch[0].length;\n      continue;\n    }\n    \n    // Check for bold *text* (single asterisks)\n    const boldMatch = text.slice(i).match(/^\\*([^*\\n]+?)\\*/);\n    if (boldMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: boldMatch[1] },\n        annotations: { bold: true }\n      });\n      i += boldMatch[0].length;\n      continue;\n    }\n    \n    // Check for italic _text_\n    const italicMatch = text.slice(i).match(/^_([^_\\n]+?)_/);\n    if (italicMatch) {\n      parts.push({\n        type: \"text\",\n        text: { content: italicMatch[1] },\n        annotations: { italic: true }\n      });\n      i += italicMatch[0].length;\n      continue;\n    }\n    \n    // No match - take single character\n    parts.push({ type: \"text\", text: { content: text[i] } });\n    i++;\n  }\n  \n  // Merge consecutive plain text parts\n  const merged = [];\n  for (const part of parts) {\n    const lastPart = merged[merged.length - 1];\n    if (lastPart && \n        lastPart.type === \"text\" && \n        part.type === \"text\" &&\n        JSON.stringify(lastPart.annotations || {}) === JSON.stringify(part.annotations || {})) {\n      lastPart.text.content += part.text.content;\n    } else {\n      merged.push(part);\n    }\n  }\n  \n  return merged.length > 0 ? merged : [{ type: \"text\", text: { content: text } }];\n}\n\n/** ------------ helpers: Notion block builders ------------ **/\n\nfunction makeParagraph(text, bold = false) {\n  const richText = toRichText(text.trim());\n  if (bold) {\n    // Make all text bold\n    richText.forEach(rt => {\n      if (!rt.annotations) rt.annotations = {};\n      rt.annotations.bold = true;\n    });\n  }\n  return { type: \"paragraph\", paragraph: { rich_text: richText } };\n}\n\nfunction makeHeading(level, text) {\n  const key = level === 1 ? \"heading_1\" : level === 2 ? \"heading_2\" : \"heading_3\";\n  return { type: key, [key]: { rich_text: toRichText(text.trim()) } };\n}\n\nfunction makeQuote(text) {\n  return { type: \"quote\", quote: { rich_text: toRichText(text.replace(/^>\\s?/, \"\").trim()) } };\n}\n\nfunction makeDivider() {\n  return { type: \"divider\", divider: {} };\n}\n\nfunction makeCodeBlock(code, lang) {\n  return {\n    type: \"code\",\n    code: {\n      language: (lang || \"plain text\").toLowerCase(),\n      rich_text: [{ type: \"text\", text: { content: code } }],\n    },\n  };\n}\n\nfunction makeBulleted(text) {\n  return { type: \"bulleted_list_item\", bulleted_list_item: { rich_text: toRichText(text.trim()) } };\n}\n\nfunction makeNumbered(text) {\n  return { type: \"numbered_list_item\", numbered_list_item: { rich_text: toRichText(text.trim()) } };\n}\n\nfunction makeImage(url, caption) {\n  return {\n    type: \"image\",\n    image: {\n      type: \"external\",\n      external: { url },\n      caption: caption ? [{ type: \"text\", text: { content: caption } }] : [],\n    },\n  };\n}\n\n/** ------------ parser: Markdown → Notion blocks ------------ **/\n\nfunction splitLines(s) {\n  return s.replace(/\\r\\n/g, \"\\n\").split(\"\\n\");\n}\n\nfunction mdToBlocks(md) {\n  const lines = splitLines(md);\n  const blocks = [];\n  let bufPara = [];\n  let inCode = false;\n  let codeLang = \"\";\n  let codeBuf = [];\n\n  const flushPara = () => {\n    if (bufPara.length) {\n      const text = bufPara.join(\" \").replace(/\\s+/g, \" \").trim();\n      if (text) blocks.push(makeParagraph(text));\n      bufPara = [];\n    }\n  };\n\n  for (let raw of lines) {\n    const line = raw.replace(/\\s+$/,\"\");\n\n    const fence = line.match(/^```(\\w+)?\\s*$/);\n    if (fence) {\n      if (!inCode) {\n        flushPara();\n        inCode = true;\n        codeLang = fence[1] || \"\";\n        codeBuf = [];\n      } else {\n        blocks.push(makeCodeBlock(codeBuf.join(\"\\n\"), codeLang));\n        inCode = false;\n        codeLang = \"\";\n        codeBuf = [];\n      }\n      continue;\n    }\n    if (inCode) { codeBuf.push(raw); continue; }\n\n    // Check for dividers: ---, ***, or ==== (4 or more equals)\n    if (/^-{3,}\\s*$/.test(line) || /^\\*{3,}\\s*$/.test(line) || /^={4,}\\s*$/.test(line)) {\n      flushPara();\n      blocks.push(makeDivider());\n      continue;\n    }\n\n    const img = line.match(/^!\\[([^\\]]*)\\]\\(([^)]+)\\)\\s*$/);\n    if (img) {\n      flushPara();\n      blocks.push(makeImage(img[2], img[1]));\n      continue;\n    }\n\n    // Check for headers h1-h6\n    const h = line.match(/^(#{1,6})\\s+(.*)$/);\n    if (h) {\n      flushPara();\n      const lvl = h[1].length;\n      const headerText = h[2];\n      if (lvl <= 3) {\n        blocks.push(makeHeading(lvl, headerText));\n      } else {\n        // h4, h5, h6 (#### or more) become bold paragraphs\n        blocks.push(makeParagraph(headerText, true));\n      }\n      continue;\n    }\n\n    if (/^>\\s?/.test(line)) {\n      flushPara();\n      const quoteText = line.replace(/^>\\s?/, \"\").trim();\n      // Only add quote if it has text\n      if (quoteText) {\n        blocks.push(makeQuote(line));\n      }\n      continue;\n    }\n\n    const num = line.match(/^\\s*\\d+\\.\\s+(.*)$/);\n    if (num) {\n      flushPara();\n      blocks.push(makeNumbered(num[1]));\n      continue;\n    }\n\n    const bul = line.match(/^\\s*[\\*\\-]\\s+(.*)$/);\n    if (bul) {\n      flushPara();\n      blocks.push(makeBulleted(bul[1]));\n      continue;\n    }\n\n    if (line.trim() === \"\") {\n      flushPara();\n      continue;\n    }\n\n    bufPara.push(line);\n  }\n\n  flushPara();\n  if (inCode) {\n    blocks.push(makeCodeBlock(codeBuf.join(\"\\n\"), codeLang));\n  }\n  return blocks;\n}\n\n/** ------------ NEW: Split blocks that exceed 2000 character limit ------------ **/\n\nfunction splitLongBlocks(blocks) {\n  const MAX_LENGTH = 2000;\n  const result = [];\n  \n  for (const block of blocks) {\n    // Handle code blocks\n    if (block.type === \"code\") {\n      const content = block.code.rich_text[0].text.content;\n      if (content.length <= MAX_LENGTH) {\n        result.push(block);\n      } else {\n        // Split code into multiple blocks\n        const lang = block.code.language;\n        let remaining = content;\n        let partNum = 1;\n        \n        while (remaining.length > 0) {\n          const chunk = remaining.slice(0, MAX_LENGTH);\n          remaining = remaining.slice(MAX_LENGTH);\n          \n          result.push(makeCodeBlock(chunk, lang));\n          partNum++;\n        }\n      }\n    }\n    // Handle other block types with rich_text\n    else if (block.paragraph?.rich_text || block.heading_1?.rich_text || \n             block.heading_2?.rich_text || block.heading_3?.rich_text ||\n             block.quote?.rich_text || block.bulleted_list_item?.rich_text ||\n             block.numbered_list_item?.rich_text) {\n      \n      // Get the rich_text array and block type\n      let richTextArray;\n      let blockKey;\n      if (block.paragraph) { richTextArray = block.paragraph.rich_text; blockKey = \"paragraph\"; }\n      else if (block.heading_1) { richTextArray = block.heading_1.rich_text; blockKey = \"heading_1\"; }\n      else if (block.heading_2) { richTextArray = block.heading_2.rich_text; blockKey = \"heading_2\"; }\n      else if (block.heading_3) { richTextArray = block.heading_3.rich_text; blockKey = \"heading_3\"; }\n      else if (block.quote) { richTextArray = block.quote.rich_text; blockKey = \"quote\"; }\n      else if (block.bulleted_list_item) { richTextArray = block.bulleted_list_item.rich_text; blockKey = \"bulleted_list_item\"; }\n      else if (block.numbered_list_item) { richTextArray = block.numbered_list_item.rich_text; blockKey = \"numbered_list_item\"; }\n      \n      // Check if any single rich_text element exceeds the limit\n      let needsSplit = false;\n      for (const rt of richTextArray) {\n        if (rt.text?.content && rt.text.content.length > MAX_LENGTH) {\n          needsSplit = true;\n          break;\n        }\n      }\n      \n      if (!needsSplit) {\n        result.push(block);\n      } else {\n        // Split the rich_text elements that are too long\n        const newRichTextArray = [];\n        for (const rt of richTextArray) {\n          if (rt.text?.content && rt.text.content.length > MAX_LENGTH) {\n            let remaining = rt.text.content;\n            while (remaining.length > 0) {\n              const chunk = remaining.slice(0, MAX_LENGTH);\n              remaining = remaining.slice(MAX_LENGTH);\n              newRichTextArray.push({\n                ...rt,\n                text: { ...rt.text, content: chunk }\n              });\n            }\n          } else {\n            newRichTextArray.push(rt);\n          }\n        }\n        \n        // Create new block with split content\n        result.push({\n          type: blockKey,\n          [blockKey]: { rich_text: newRichTextArray }\n        });\n      }\n    }\n    // Other block types (divider, image, etc.) - just pass through\n    else {\n      result.push(block);\n    }\n  }\n  \n  return result;\n}\n\n/** ------------ MAIN ------------ **/\n\nconst results = [];\n\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  \n  // Extract content from ChatGPT API response\n  let mdContent = \"\";\n  \n  // Handle ChatGPT API response structure\n  if (item.json.choices && item.json.choices[0] && item.json.choices[0].message) {\n    mdContent = item.json.choices[0].message.content || \"\";\n  } \n  // Fallback for direct text/content\n  else if (item.json.text || item.json.content) {\n    mdContent = item.json.text ?? item.json.content ?? \"\";\n  }\n  else {\n    throw new Error(\"Could not find content in item. Expected either choices[0].message.content or text/content fields\");\n  }\n\n  // Clean up the markdown\n  let mdPre = mdContent.replace(/\\r\\n/g, \"\\n\");\n\n  // Unwrap linked images\n  mdPre = mdPre.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g, (match, inside, href) => {\n    const img = inside.match(/^\\s*!\\[([^\\]]*)\\]\\(([^)]+)\\)\\s*$/);\n    if (img) {\n      return `![${img[1]}](${img[2]})`;\n    }\n    return match;\n  });\n\n   //  Replace escaped underscores\n  mdPre = mdPre.replace(/_\\\\_/g, \"_\");\n\n  // Parse to Notion blocks\n  const allBlocks = mdToBlocks(mdPre);\n  \n  // NEW: Split blocks that exceed 2000 characters\n  const splitBlocks = splitLongBlocks(allBlocks);\n  \n  // Limit to 100 blocks (Notion API limit per request)\n  const blocksToSend = splitBlocks.slice(0, 100);\n\n  results.push({\n  json: {\n    ...item.json, \n    children: blocksToSend,\n    meta: {\n      model: item.json.model || \"\",\n      created: item.json.created || \"\",\n      total_blocks: allBlocks.length,\n      split_blocks: splitBlocks.length,\n      blocks_sent: blocksToSend.length\n    }\n  },\n  pairedItem: i\n});\n}\n\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        992,
+        -96
+      ],
+      "id": "33769bba-f0ac-47b8-9853-3736a530ea27",
+      "name": "Markdown to notion blocks"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 5
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1472,
+        -192
+      ],
+      "id": "ef630714-0268-480e-93bd-148c299851b1",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "https://www.notion.so/unnest/287304b718f68037a964fec151917cca?v=287304b718f680dd8ae5000c564c980a",
+          "mode": "url"
+        },
+        "returnAll": true,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "key": "type|select",
+              "condition": "equals",
+              "selectValue": "RSS"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -1248,
+        -96
+      ],
+      "id": "a9aed077-5aa7-4fe2-b7e4-1d5a7726b514",
+      "name": "Get many sources from monitoring",
+      "credentials": {
+        "notionApi": {
+          "id": "O3uUJ0e8w0NCHs65",
+          "name": "notion integration - aver"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many sources from monitoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a database page": {
+      "main": [
+        [
+          {
+            "node": "Set notion_page_id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch RSS Feed": {
+      "main": [
+        [
+          {
+            "node": "XML to JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read URL content": {
+      "main": [
+        [
+          {
+            "node": "ChatGPT Prompt Preparation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Articles": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "XML to JSON": {
+      "main": [
+        [
+          {
+            "node": "Split Out RSS Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out RSS Feed": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ChatGPT Markdown Cleaner": {
+      "main": [
+        [
+          {
+            "node": "Markdown to notion blocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ChatGPT Prompt Preparation": {
+      "main": [
+        [
+          {
+            "node": "ChatGPT Markdown Cleaner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set notion_page_id": {
+      "main": [
+        [
+          {
+            "node": "Read URL content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown to notion blocks": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many sources from monitoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many sources from monitoring": {
+      "main": [
+        [
+          {
+            "node": "Get All Articles",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch RSS Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c7ade638-aa10-4d86-a98f-0769bf3c1363",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0b90ad7735f83ccd11017828cd4e5319afe4e4165c11c413518f94ee9e65eb3f"
+  },
+  "id": "OkP8uJ9Oxowm51JJ",
+  "tags": []
+}
